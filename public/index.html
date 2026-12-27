@@ -8,11 +8,7 @@
   <meta name="description" content="El tradicional juego mexicano de precisión con monedas. Multijugador en tiempo real con Rust, WebSockets y física en 2.5D.">
   <meta name="theme-color" content="#1a0f08">
 
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cinzel:wght@700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
-
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
 </head>
@@ -123,7 +119,7 @@
         </div>
 
         <!-- Match Options -->
-        <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group match-options-grid">
           <div>
             <label for="select-target-points">Meta de Puntos</label>
             <select id="select-target-points" class="form-control">
@@ -373,7 +369,7 @@
   <div id="modal-exit-confirm" class="modal-overlay">
     <div class="modal-card" style="max-width:380px;text-align:center;">
       <div style="font-size:38px;margin-bottom:6px;">🚪</div>
-      <h2 style="font-family:'Cinzel',serif;color:var(--gold-centenario);margin-bottom:8px;">¿Salir de la Partida?</h2>
+      <h2 style="font-family:var(--font-display);color:var(--gold-centenario);margin-bottom:8px;">¿Salir de la Partida?</h2>
       <p style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:18px;">
         ¿Deseas abandonar la mesa y volver al menú principal? Se guardará tu récord en este dispositivo.
       </p>

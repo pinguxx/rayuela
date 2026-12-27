@@ -619,20 +619,21 @@
         room.players.forEach(p => {
             const card = document.createElement('div');
             card.className = `player-card-waiting ${p.id === myPlayerId ? 'is-self' : ''}`;
+            const safeColor = sanitizeColor(p.color);
             card.innerHTML = `
                 <div class="player-meta">
-                    <div class="player-avatar-circle" style="border-color:${p.color};background:${p.color}22">
-                        ${p.avatar}
+                    <div class="player-avatar-circle" style="border-color:${safeColor};background:${safeColor}22">
+                        ${escapeHtml(p.avatar)}
                     </div>
                     <div>
-                        <div style="font-weight:700;font-size:14px;color:${p.color}">${escapeHtml(p.name)}</div>
-                        <div style="font-size:11px;color:#a8a29e;">Moneda: ${getCoinSkinName(p.coin_skin)}</div>
+                        <div style="font-weight:700;font-size:14px;color:${safeColor}">${escapeHtml(p.name)}</div>
+                        <div style="font-size:11px;color:#a8a29e;">Moneda: ${escapeHtml(getCoinSkinName(p.coin_skin))}</div>
                     </div>
                 </div>
                 <div>
                     ${p.is_host ? '<span class="badge-host">Anfitrión</span>' : ''}
                     ${p.is_bot ? '<span class="bot-tag">BOT</span>' : ''}
-                    ${isHost && p.is_bot ? `<button class="btn-icon" data-bot-id="${p.id}" style="width:28px;height:28px;display:inline-flex;">✖</button>` : ''}
+                    ${isHost && p.is_bot ? `<button class="btn-icon" data-bot-id="${escapeHtml(p.id)}" style="width:28px;height:28px;display:inline-flex;">✖</button>` : ''}
                 </div>
             `;
             elWaitingPlayersList.appendChild(card);
@@ -682,15 +683,16 @@
             const turnOrderBadge = turnOrderPos >= 0 ? `Turno #${turnOrderPos + 1} | ` : '';
             const row = document.createElement('div');
             row.className = `score-row ${isTurn ? 'active-turn' : ''}`;
+            const safeColor = sanitizeColor(p.color);
             row.innerHTML = `
                 <div style="display:flex;align-items:center;gap:8px;">
-                    <span style="font-size:22px;">${p.avatar}</span>
+                    <span style="font-size:22px;">${escapeHtml(p.avatar)}</span>
                     <div>
-                        <div style="color:${p.color};font-weight:700;">${escapeHtml(p.name)}</div>
-                        <div style="font-size:11px;color:#94a3b8;font-family:sans-serif;">${turnOrderBadge}Rayadas: ${p.rayadas} | Mejor: ${formatDistDisplay(p.best_distance_mm)}</div>
+                        <div style="color:${safeColor};font-weight:700;">${escapeHtml(p.name)}</div>
+                        <div style="font-size:11px;color:#94a3b8;font-family:sans-serif;">${turnOrderBadge}Rayadas: ${Number(p.rayadas) || 0} | Mejor: ${escapeHtml(formatDistDisplay(p.best_distance_mm))}</div>
                     </div>
                 </div>
-                <div class="score-points" style="color:${p.color}">${p.score}</div>
+                <div class="score-points" style="color:${safeColor}">${Number(p.score) || 0}</div>
             `;
             elScoreboardTable.appendChild(row);
         });
@@ -887,8 +889,8 @@
             const div = document.createElement('div');
             div.className = 'award-item';
             div.innerHTML = `
-                <div>${aw.avatar} <strong>${escapeHtml(aw.player_name)}</strong></div>
-                <div style="color:var(--gold-centenario);font-weight:700;">${aw.reason}</div>
+                <div>${escapeHtml(aw.avatar)} <strong>${escapeHtml(aw.player_name)}</strong></div>
+                <div style="color:var(--gold-centenario);font-weight:700;">${escapeHtml(aw.reason)}</div>
             `;
             elAwardsList.appendChild(div);
         });
@@ -911,27 +913,30 @@
         const thirdPlace = sorted.length >= 3 ? sorted[2] : null;
 
         // 1. Build Visual Podium (1st, 2nd, and 3rd place)
+        const wColor = sanitizeColor(winner.color);
+        const rColor = runnerUp ? sanitizeColor(runnerUp.color) : '#94a3b8';
+        const tColor = thirdPlace ? sanitizeColor(thirdPlace.color) : '#d97706';
         let podiumHtml = '';
         if (sorted.length === 2 && runnerUp) {
             // 2-player direct showdown podium
             podiumHtml = `
                 <div class="podium-step rank-1" style="flex:1.2;">
                     <div class="podium-medal">🥇</div>
-                    <div class="podium-avatar-wrap" style="border-color:${winner.color};">
+                    <div class="podium-avatar-wrap" style="border-color:${wColor};">
                         <span class="podium-crown">👑</span>
-                        <span>${winner.avatar}</span>
+                        <span>${escapeHtml(winner.avatar)}</span>
                     </div>
-                    <div class="podium-name" style="color:${winner.color};">${escapeHtml(winner.name)}</div>
-                    <div class="podium-points">${winner.score} pts</div>
+                    <div class="podium-name" style="color:${wColor};">${escapeHtml(winner.name)}</div>
+                    <div class="podium-points">${Number(winner.score) || 0} pts</div>
                     <div class="podium-badge">🏆 Gran Campeón</div>
                 </div>
                 <div class="podium-step rank-2" style="flex:1;">
                     <div class="podium-medal">🥈</div>
-                    <div class="podium-avatar-wrap" style="border-color:${runnerUp.color};">
-                        <span>${runnerUp.avatar}</span>
+                    <div class="podium-avatar-wrap" style="border-color:${rColor};">
+                        <span>${escapeHtml(runnerUp.avatar)}</span>
                     </div>
-                    <div class="podium-name" style="color:${runnerUp.color};">${escapeHtml(runnerUp.name)}</div>
-                    <div class="podium-points">${runnerUp.score} pts</div>
+                    <div class="podium-name" style="color:${rColor};">${escapeHtml(runnerUp.name)}</div>
+                    <div class="podium-points">${Number(runnerUp.score) || 0} pts</div>
                     <div class="podium-badge" style="color:#94a3b8;">🥈 Subcampeón</div>
                 </div>
             `;
@@ -940,30 +945,30 @@
             podiumHtml = `
                 <div class="podium-step rank-2">
                     <div class="podium-medal">🥈</div>
-                    <div class="podium-avatar-wrap" style="border-color:${runnerUp.color};">
-                        <span>${runnerUp.avatar}</span>
+                    <div class="podium-avatar-wrap" style="border-color:${rColor};">
+                        <span>${escapeHtml(runnerUp.avatar)}</span>
                     </div>
-                    <div class="podium-name" style="color:${runnerUp.color};">${escapeHtml(runnerUp.name)}</div>
-                    <div class="podium-points">${runnerUp.score} pts</div>
+                    <div class="podium-name" style="color:${rColor};">${escapeHtml(runnerUp.name)}</div>
+                    <div class="podium-points">${Number(runnerUp.score) || 0} pts</div>
                     <div class="podium-badge" style="color:#94a3b8;">🥈 Subcampeón</div>
                 </div>
                 <div class="podium-step rank-1">
                     <div class="podium-medal">🥇</div>
-                    <div class="podium-avatar-wrap" style="border-color:${winner.color};">
+                    <div class="podium-avatar-wrap" style="border-color:${wColor};">
                         <span class="podium-crown">👑</span>
-                        <span>${winner.avatar}</span>
+                        <span>${escapeHtml(winner.avatar)}</span>
                     </div>
-                    <div class="podium-name" style="color:${winner.color};">${escapeHtml(winner.name)}</div>
-                    <div class="podium-points">${winner.score} pts</div>
+                    <div class="podium-name" style="color:${wColor};">${escapeHtml(winner.name)}</div>
+                    <div class="podium-points">${Number(winner.score) || 0} pts</div>
                     <div class="podium-badge">🏆 Gran Campeón</div>
                 </div>
                 <div class="podium-step rank-3">
                     <div class="podium-medal">🥉</div>
-                    <div class="podium-avatar-wrap" style="border-color:${thirdPlace.color};">
-                        <span>${thirdPlace.avatar}</span>
+                    <div class="podium-avatar-wrap" style="border-color:${tColor};">
+                        <span>${escapeHtml(thirdPlace.avatar)}</span>
                     </div>
-                    <div class="podium-name" style="color:${thirdPlace.color};">${escapeHtml(thirdPlace.name)}</div>
-                    <div class="podium-points">${thirdPlace.score} pts</div>
+                    <div class="podium-name" style="color:${tColor};">${escapeHtml(thirdPlace.name)}</div>
+                    <div class="podium-points">${Number(thirdPlace.score) || 0} pts</div>
                     <div class="podium-badge" style="color:#d97706;">🥉 3er Lugar</div>
                 </div>
             `;
@@ -972,12 +977,12 @@
             podiumHtml = `
                 <div class="podium-step rank-1" style="max-width:200px;">
                     <div class="podium-medal">🥇</div>
-                    <div class="podium-avatar-wrap" style="border-color:${winner.color};">
+                    <div class="podium-avatar-wrap" style="border-color:${wColor};">
                         <span class="podium-crown">👑</span>
-                        <span>${winner.avatar}</span>
+                        <span>${escapeHtml(winner.avatar)}</span>
                     </div>
-                    <div class="podium-name" style="color:${winner.color};">${escapeHtml(winner.name)}</div>
-                    <div class="podium-points">${winner.score} pts</div>
+                    <div class="podium-name" style="color:${wColor};">${escapeHtml(winner.name)}</div>
+                    <div class="podium-points">${Number(winner.score) || 0} pts</div>
                     <div class="podium-badge">🏆 Campeón</div>
                 </div>
             `;
@@ -1063,14 +1068,14 @@
         if (elVictorySpecialAwards) {
             elVictorySpecialAwards.innerHTML = awards.map(a => `
                 <div class="special-award-card">
-                    <div class="special-award-icon">${a.icon}</div>
+                    <div class="special-award-icon">${escapeHtml(a.icon)}</div>
                     <div class="special-award-content">
-                        <div class="special-award-name">${a.title}</div>
+                        <div class="special-award-name">${escapeHtml(a.title)}</div>
                         <div class="special-award-recipient">
-                            <span style="font-size:16px;">${a.recipient.avatar}</span>
-                            <span style="color:${a.recipient.color};">${escapeHtml(a.recipient.name)}</span>
+                            <span style="font-size:16px;">${escapeHtml(a.recipient.avatar)}</span>
+                            <span style="color:${sanitizeColor(a.recipient.color)};">${escapeHtml(a.recipient.name)}</span>
                         </div>
-                        <div class="special-award-desc">${a.desc}</div>
+                        <div class="special-award-desc">${escapeHtml(a.desc)}</div>
                     </div>
                 </div>
             `).join('');
@@ -1080,19 +1085,20 @@
         const standingsRows = sorted.map((p, idx) => {
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}°`;
             const isMe = p.id === myPlayerId;
+            const pColor = sanitizeColor(p.color);
             return `
                 <div class="standings-row ${idx === 0 ? 'is-winner' : ''}" style="${isMe ? 'background:rgba(245,158,11,0.12);border-left:3px solid var(--gold-centenario);' : ''}">
                     <div class="standings-rank">${medal}</div>
-                    <div class="standings-avatar">${p.avatar}</div>
-                    <div class="standings-name" style="color:${p.color};font-weight:${isMe ? '800' : '600'};">
+                    <div class="standings-avatar">${escapeHtml(p.avatar)}</div>
+                    <div class="standings-name" style="color:${pColor};font-weight:${isMe ? '800' : '600'};">
                         ${escapeHtml(p.name)} ${isMe ? '<span style="font-size:10px;color:var(--gold-centenario);">(Tú)</span>' : ''} ${p.is_bot ? '🤖' : ''}
                     </div>
                     <div class="standings-stats">
-                        <span>🎯 ${p.rayadas}</span>
-                        <span>💥 ${p.knockouts}</span>
-                        <span>📏 ${formatDistDisplay(p.best_distance_mm)}</span>
+                        <span>🎯 ${Number(p.rayadas) || 0}</span>
+                        <span>💥 ${Number(p.knockouts) || 0}</span>
+                        <span>📏 ${escapeHtml(formatDistDisplay(p.best_distance_mm))}</span>
                     </div>
-                    <div class="standings-score">${p.score} pts</div>
+                    <div class="standings-score">${Number(p.score) || 0} pts</div>
                 </div>
             `;
         }).join('');
@@ -2174,7 +2180,7 @@
 
     // --- Cantina Banter & Speech Bubbles ---
     function showBanterBubble(name, avatar, text, emoji) {
-        elBanterBubble.innerHTML = `<span>${avatar} <strong>${escapeHtml(name)}:</strong> ${escapeHtml(text)}</span>`;
+        elBanterBubble.innerHTML = `<span>${escapeHtml(avatar)} <strong>${escapeHtml(name)}:</strong> ${escapeHtml(text)}</span>`;
         elBanterBubble.classList.add('visible');
         setTimeout(() => {
             elBanterBubble.classList.remove('visible');
@@ -2323,7 +2329,15 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeColor(color) {
+        if (typeof color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(color)) {
+            return color;
+        }
+        return '#f59e0b';
     }
 
     function darkenColor(hex, factor) {

@@ -1,4 +1,4 @@
-# 🪙 Rayuela Mexicana — El Cajón de Barro Online 🎯
+# 🪙 Rayuela Mexicana: El Cajón de Barro Online 🎯
 
 [![CI/CD](https://github.com/pinguxx/rayuela/actions/workflows/ci.yml/badge.svg)](https://github.com/pinguxx/rayuela/actions/workflows/ci.yml)
 [![Rust](https://img.shields.io/badge/Rust-1.80%2B-orange?logo=rust)](https://www.rust-lang.org/)
@@ -45,7 +45,7 @@ Los jugadores se colocan en la línea de tiro y lanzan sus monedas hacia **El Ca
 
 ## 🇺🇸 English Guide
 
-A real-time multiplayer web adaptation of traditional Mexican **Rayuela**—the classic precision coin-pitching game. Built with a high-performance **Rust** backend (`Axum 0.8`, `Tokio`, `WebSockets`) and an interactive 2.5D Canvas frontend.
+A real-time multiplayer web adaptation of traditional Mexican **Rayuela**, the classic precision coin-pitching game. Built with a high-performance **Rust** backend (`Axum 0.8`, `Tokio`, `WebSockets`) and an interactive 2.5D Canvas frontend.
 
 ### Rules of Traditional Rayuela:
 * **The Pitch:** Players take turns pitching heavy coins or metal tokens towards **El Cajón de Barro** (a damp clay wooden box set 3.75m away).
@@ -90,4 +90,4 @@ docker run -p 3000:3000 rayuela:latest
 
 ## 📜 Licencia
 
-MIT License — Tradición y código abierto.
+MIT License: Tradición y código abierto.
