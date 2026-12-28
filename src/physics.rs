@@ -273,10 +273,13 @@ fn check_and_apply_collision(
             existing_coins[i].display_distance =
                 format_distance(existing_coins[i].dist_to_line_mm, new_is_on);
 
-            // Thrown coin separates from contact point, deflects, and retains enough speed to hit other coins!
-            *cur_x -= nx * (overlap * 0.50);
-            *cur_y -= ny * (overlap * 0.50);
-            *slide_speed = (*slide_speed * 0.72).max(0.22);
+            // Thrown coin separates from contact point, deflects, and loses energy naturally
+            *cur_x -= nx * (overlap * 0.55);
+            *cur_y -= ny * (overlap * 0.55);
+            *slide_speed *= 0.62;
+            if *slide_speed < 0.08 {
+                *slide_speed = 0.0;
+            }
             *slide_dir_x -= nx * 0.65;
             *slide_dir_y -= ny * 0.65;
             let norm = (*slide_dir_x * *slide_dir_x + *slide_dir_y * *slide_dir_y)
@@ -287,10 +290,14 @@ fn check_and_apply_collision(
 
             *sound_cue = "knockout".to_string();
 
-            if !knockouts.iter().any(|k| {
-                k.victim_coin_id == existing_coins[i].id
-                    && (k.collision_time_s - current_time).abs() < 0.15
-            }) {
+            if let Some(existing_k) = knockouts
+                .iter_mut()
+                .find(|k| k.victim_coin_id == existing_coins[i].id)
+            {
+                existing_k.new_x = existing_coins[i].x;
+                existing_k.new_y = existing_coins[i].y;
+                existing_k.is_now_on_line = new_is_on;
+            } else {
                 knockouts.push(KnockoutEvent {
                     victim_coin_id: existing_coins[i].id.clone(),
                     victim_player_name: existing_coins[i].player_name.clone(),
@@ -600,6 +607,8 @@ pub fn simulate_throw(
             let sub_steps = 4;
             let sub_dt = slide_dt / (sub_steps as f32);
             let max_slide_steps = 35;
+            let mut wall_bounces: u32 = 0;
+            let mut coin_bounces: u32 = 0;
 
             for _ in 0..max_slide_steps {
                 if slide_speed <= 0.06 {
@@ -607,6 +616,9 @@ pub fn simulate_throw(
                 }
 
                 for _ in 0..sub_steps {
+                    if slide_speed <= 0.06 {
+                        break;
+                    }
                     current_time += sub_dt;
                     cur_x += slide_dir_x * slide_speed * sub_dt;
                     cur_y += slide_dir_y * slide_speed * sub_dt;
@@ -614,16 +626,22 @@ pub fn simulate_throw(
                     // Back-wall carambola rebound on Piso & Pared
                     if court.has_back_wall && cur_y >= (court.max_y - 0.02) {
                         cur_y = court.max_y - 0.02;
-                        slide_dir_y = -slide_dir_y.abs(); // Rebound backwards toward line!
-                        slide_speed *= 0.70;
-                        sound_cue = "wall_bounce".to_string();
-                        trajectory.push(TrajectoryPoint {
-                            x: cur_x,
-                            y: cur_y,
-                            z: 0.0,
-                            t: current_time,
-                            is_bounce: true,
-                        });
+                        if slide_dir_y > 0.0 && wall_bounces < 2 && slide_speed > 0.12 {
+                            wall_bounces += 1;
+                            slide_dir_y = -slide_dir_y.abs(); // Rebound backwards toward line!
+                            slide_speed *= 0.60;
+                            sound_cue = "wall_bounce".to_string();
+                            trajectory.push(TrajectoryPoint {
+                                x: cur_x,
+                                y: cur_y,
+                                z: 0.0,
+                                t: current_time,
+                                is_bounce: true,
+                            });
+                        } else {
+                            slide_speed = 0.0;
+                            break;
+                        }
                     }
 
                     // Check coin-on-coin collisions with zero tunneling
@@ -640,13 +658,20 @@ pub fn simulate_throw(
                         &court,
                     );
                     if collided {
-                        trajectory.push(TrajectoryPoint {
-                            x: cur_x,
-                            y: cur_y,
-                            z: 0.0,
-                            t: current_time,
-                            is_bounce: true,
-                        });
+                        coin_bounces += 1;
+                        if coin_bounces <= 3 {
+                            trajectory.push(TrajectoryPoint {
+                                x: cur_x,
+                                y: cur_y,
+                                z: 0.0,
+                                t: current_time,
+                                is_bounce: true,
+                            });
+                        }
+                        if coin_bounces >= 4 {
+                            slide_speed = 0.0;
+                            break;
+                        }
                     }
                 }
 
@@ -1454,5 +1479,54 @@ mod tests {
                 BOX_MAX_X
             );
         }
+    }
+
+    #[test]
+    fn test_two_coins_near_wall_no_repeated_carambola_spam() {
+        let mut coins = Vec::new();
+        let first = simulate_throw(
+            "coin_1",
+            "p1",
+            "Host",
+            "#f59e0b",
+            "🤠",
+            "centenario",
+            "piso_pared",
+            1,
+            0.0,
+            0.90,
+            30.0,
+            0.0,
+            &mut coins,
+        );
+        coins.push(first.coin);
+
+        let second = simulate_throw(
+            "coin_2",
+            "p2",
+            "Guest",
+            "#06b6d4",
+            "🌺",
+            "centenario",
+            "piso_pared",
+            2,
+            0.0,
+            0.92,
+            30.0,
+            0.0,
+            &mut coins,
+        );
+
+        assert!(
+            second.knockouts.len() <= 1,
+            "same victim coin must not emit repeated carambola events, got {}",
+            second.knockouts.len()
+        );
+        let bounce_count = second.trajectory.iter().filter(|p| p.is_bounce).count();
+        assert!(
+            bounce_count <= 8,
+            "coin trapped near wall must not spam bounces, got {}",
+            bounce_count
+        );
     }
 }
