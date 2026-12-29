@@ -438,9 +438,32 @@
 
     function checkUrlForRoomCode() {
         const urlParams = new URLSearchParams(window.location.search);
-        const roomCode = urlParams.get('room');
+        const roomCode = (urlParams.get('room') || '').trim().toUpperCase();
+        const urlPlayer = (urlParams.get('player') || urlParams.get('name') || '').trim();
+        const urlAvatar = (urlParams.get('avatar') || '').trim();
+        const autoJoin = urlParams.get('auto') === '1';
+
+        if (urlPlayer && elPlayerNameInput) {
+            elPlayerNameInput.value = urlPlayer;
+        }
         if (roomCode) {
-            elRoomCodeInput.value = roomCode.toUpperCase();
+            elRoomCodeInput.value = roomCode;
+            if (autoJoin) {
+                const nameToUse = urlPlayer || (elPlayerNameInput && elPlayerNameInput.value.trim()) || 'Jugador';
+                const savedToken = localStorage.getItem(`rayuela_rec_${roomCode}`) || null;
+                connectWebSocket(() => {
+                    sendAction({
+                        action: 'join_room',
+                        room_code: roomCode,
+                        name: nameToUse,
+                        avatar: urlAvatar || selectedAvatar,
+                        color: selectedColor,
+                        coin_skin: selectedCoinSkin,
+                        reconnect_token: savedToken,
+                        create_if_missing: true
+                    });
+                });
+            }
         }
     }
 

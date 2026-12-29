@@ -45,6 +45,8 @@ pub enum ClientAction {
         color: Option<String>,
         coin_skin: Option<String>,
         reconnect_token: Option<String>,
+        #[serde(default)]
+        create_if_missing: bool,
     },
     AddBot {
         bot_profile_name: Option<String>,
@@ -235,9 +237,68 @@ pub async fn handle_ws_connection(socket: WebSocket, state: AppState) {
                     color,
                     coin_skin,
                     reconnect_token,
+                    create_if_missing,
                 }) => {
                     let code = room_code.trim().to_uppercase();
                     let mut rooms = state.rooms.write().await;
+                    if !rooms.contains_key(&code)
+                        && create_if_missing
+                        && (4..=12).contains(&code.len())
+                        && code.chars().all(|c| c.is_ascii_alphanumeric())
+                    {
+                        let (player_id, rec_token) = {
+                            let mut rng = rand::rng();
+                            let pid = format!("usr_{}", rng.random_range(100000..999999));
+                            let tok = format!("tok_{}", rng.random_range(1000000..9999999));
+                            (pid, tok)
+                        };
+                        let av = avatar.unwrap_or_else(|| PLAYER_AVATARS[0].to_string());
+                        let cl = color.unwrap_or_else(|| PLAYER_COLORS[0].to_string());
+                        let skin = coin_skin.unwrap_or_else(|| "centenario".to_string());
+                        let host = Player {
+                            id: player_id.clone(),
+                            name: if name.trim().is_empty() {
+                                "Jugador 1".to_string()
+                            } else {
+                                name
+                            },
+                            avatar: av,
+                            color: cl,
+                            coin_skin: skin,
+                            is_bot: false,
+                            bot_profile_id: None,
+                            is_host: true,
+                            is_connected: true,
+                            reconnect_token: rec_token.clone(),
+                            score: 0,
+                            total_throws: 0,
+                            rayadas: 0,
+                            clavadas: 0,
+                            knockouts: 0,
+                            best_distance_mm: 999999.0,
+                        };
+                        let room = GameRoom::new(code.clone(), host);
+                        rooms.insert(code.clone(), room);
+                        drop(rooms);
+                        {
+                            let mut sockets = state.sockets.write().await;
+                            sockets.entry(code.clone()).or_default().push(tx.clone());
+                        }
+                        current_room_code = Some(code.clone());
+                        current_player_id = Some(player_id.clone());
+                        let _ = tx.send(Message::Text(
+                            serde_json::to_string(&ServerEvent::RoomJoined {
+                                room_code: code.clone(),
+                                player_id,
+                                reconnect_token: rec_token,
+                                is_host: true,
+                            })
+                            .unwrap()
+                            .into(),
+                        ));
+                        broadcast_room_state(&state, &code).await;
+                        continue;
+                    }
                     if let Some(room) = rooms.get_mut(&code) {
                         let mut resolved_player_id = None;
                         let mut _is_reconnect = false;
