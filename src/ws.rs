@@ -253,6 +253,21 @@ pub async fn handle_ws_connection(socket: WebSocket, state: AppState) {
                             }
                         }
 
+                        // Fallback: rejoin existing human seat with the exact same name (case-insensitive)
+                        // so re-opening the invite link does not create duplicate copies of the same player.
+                        if resolved_player_id.is_none() && !name.trim().is_empty() {
+                            let clean_name = name.trim();
+                            if let Some(existing) = room
+                                .players
+                                .iter_mut()
+                                .find(|p| !p.is_bot && p.name.eq_ignore_ascii_case(clean_name))
+                            {
+                                existing.is_connected = true;
+                                resolved_player_id = Some(existing.id.clone());
+                                _is_reconnect = true;
+                            }
+                        }
+
                         let player_id = if let Some(pid) = resolved_player_id {
                             pid
                         } else {

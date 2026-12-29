@@ -212,6 +212,13 @@
             }
             audio.resume();
             savePreferences();
+            const savedTok = localStorage.getItem(`rayuela_rec_${code}`);
+            const savedRecName = localStorage.getItem(`rayuela_rec_name_${code}`);
+            const resumeToken = myReconnectToken || (
+                savedTok && (!savedRecName || savedRecName.toLowerCase() === name.toLowerCase())
+                    ? savedTok
+                    : null
+            );
             connectWebSocket(() => {
                 sendWsAction({
                     action: 'join_room',
@@ -220,7 +227,7 @@
                     avatar: selectedAvatar,
                     color: selectedColor,
                     coin_skin: selectedCoinSkin,
-                    reconnect_token: myReconnectToken
+                    reconnect_token: resumeToken
                 });
             });
         });
@@ -507,6 +514,10 @@
                 myReconnectToken = ev.reconnect_token;
                 isHost = ev.is_host;
                 localStorage.setItem(`rayuela_rec_${ev.room_code}`, ev.reconnect_token);
+                const joinedName = (elPlayerName && elPlayerName.value.trim()) || '';
+                if (joinedName) {
+                    localStorage.setItem(`rayuela_rec_name_${ev.room_code}`, joinedName);
+                }
                 elRoomBadge.style.display = 'flex';
                 elRoomBadgeCode.textContent = ev.room_code;
                 if (!wasAlreadyInRoom) {
