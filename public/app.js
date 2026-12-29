@@ -70,7 +70,6 @@
         initLobbyControls();
         initCanvas();
         setupAudio();
-        checkUrlForRoomCode();
 
         // Restore player preferences from localStorage (do not default to 'Jugador 1')
         const savedName = localStorage.getItem('rayuela_player_name');
@@ -104,6 +103,7 @@
         }
 
         renderLobbyCustomizers();
+        checkUrlForRoomCode();
         startRenderLoop();
     });
 
@@ -443,16 +443,20 @@
         const urlAvatar = (urlParams.get('avatar') || '').trim();
         const autoJoin = urlParams.get('auto') === '1';
 
-        if (urlPlayer && elPlayerNameInput) {
-            elPlayerNameInput.value = urlPlayer;
+        if (urlPlayer && elPlayerName) {
+            elPlayerName.value = urlPlayer;
         }
         if (roomCode) {
             elRoomCodeInput.value = roomCode;
             if (autoJoin) {
-                const nameToUse = urlPlayer || (elPlayerNameInput && elPlayerNameInput.value.trim()) || 'Jugador';
-                const savedToken = localStorage.getItem(`rayuela_rec_${roomCode}`) || null;
+                const nameToUse = urlPlayer || (elPlayerName && elPlayerName.value.trim()) || 'Jugador';
+                const savedTok = localStorage.getItem(`rayuela_rec_${roomCode}`);
+                const savedRecName = localStorage.getItem(`rayuela_rec_name_${roomCode}`);
+                const savedToken = (
+                    savedTok && (!savedRecName || savedRecName.toLowerCase() === nameToUse.toLowerCase())
+                ) ? savedTok : null;
                 connectWebSocket(() => {
-                    sendAction({
+                    sendWsAction({
                         action: 'join_room',
                         room_code: roomCode,
                         name: nameToUse,
